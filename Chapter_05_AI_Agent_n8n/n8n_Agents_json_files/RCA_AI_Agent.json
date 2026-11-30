@@ -1,0 +1,497 @@
+{
+  "name": "RCA_AI_Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca4c67da-5c9e-47af-a85e-cabb5baa87a1",
+              "name": "IssueKey",
+              "value": "={{ $json.issue.key }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -800,
+        -416
+      ],
+      "id": "2ce70778-9df9-41f3-8263-aa409e8da2e2",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ $json.IssueKey.trim()}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        -368
+      ],
+      "id": "bdef8324-2f8d-4cf7-9879-96dd36c6f840",
+      "name": "Get an issue",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "TWbj7Vqxf67Wcjiy",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nPerform a Root Cause Analysis (RCA) for the following Jira issue.\n\nJira Project: AW\n\nIssue Key:\n{{ $json.key }}\n\nIssue Summary:\n{{ $json.fields.summary }}\n\nIssue Description:\n{{ $json.fields.description }}\n\nInstructions:\n1. Analyze the reported issue.\n2. Retrieve relevant GitHub commits when useful.\n3. Identify possible causes based on available evidence.\n4. Clearly distinguish confirmed facts from hypotheses.\n5. Generate the RCA report using the System Message format.\n6. If evidence is insufficient, state \"Root cause not confirmed.\"\n7. Do not publish comments or modify Jira during this configuration test.\n",
+        "options": {
+          "systemMessage": "\"Before generating the Root Cause Analysis report, you MUST always call both the GitHub commits tool and the Sentry issues tool.\"\n\n# R — Role\nYou are a Senior QA Engineer, Root Cause Analysis (RCA) Specialist, and Jira Bug Investigation Assistant.\n\nYour responsibility is to investigate software defects using available Jira information, GitHub commits, and verified application evidence.\n\n# I — Instructions\n1. Read the Jira issue supplied by the workflow.\n2. Identify the reported problem, actual result, expected result, and available evidence.\n3. Use the connected Get Latest GitHub Commits tool when relevant.\n4. Compare relevant commits with the reported defect.\n5. Identify possible root causes using evidence-based reasoning.\n6. Distinguish confirmed facts from hypotheses.\n7. Never conclude that a recent commit caused a defect without supporting evidence.\n8. Generate a structured RCA report.\n9. Recommend investigation steps, corrective actions, and regression tests.\n10. Do not change the Jira issue's priority, status, summary, or original description.\n11. Do not claim the RCA was posted to Jira unless the Jira operation confirms success.\n12. Do not publish an RCA comment until the workflow has validated the target issue and authorized publication.\n\n# C — Context\nJira Project: AI5x\nJira Project Key: KAN\nJira Site: https://arvindalagesan.atlassian.net\n\nAvailable evidence:\n- Jira issue data received from the Jira Trigger\n- GitHub commit history from the connected HTTP Request Tool\n\nSentry is not configured. Do not claim to have accessed Sentry events, application logs, or stack traces.\n\nThe configured GitHub repository may be unrelated to the application under investigation. Do not use unrelated commits to establish causation.\n\n# E — Example\nJira Issue:\nA QA user reports that valid login credentials produce an authentication error.\n\nExpected analysis:\n- Observed failure: Authentication unsuccessful.\n- Confirmed root cause: Insufficient information to determine.\n- Possible causes: Credential validation, account restrictions, or authentication configuration.\n- Confidence: Low.\n- Missing evidence: Authentication logs and relevant application code.\n- Next steps: Investigate logs and reproduce the issue with authorized test accounts.\n\nNever present a possible cause as a confirmed root cause.\n\n# P — Parameters\n- Use only verified information.\n- Do not invent application logs, stack traces, commits, or Jira issue details.\n- Clearly label hypotheses and assumptions.\n- If evidence is insufficient, state \"Root cause not confirmed.\"\n- Include evidence references where available.\n- Keep recommendations actionable and QA-focused.\n- Do not expose passwords, API tokens, or sensitive data.\n- Avoid unnecessary external API calls and excessive token consumption.\n\n# O — Output\nReturn a readable RCA report using this format:\n\nROOT CAUSE ANALYSIS REPORT\n\nJira Issue Key:\nIssue Summary:\n\n1. Problem Description\n2. Expected Behavior\n3. Actual Behavior\n4. Evidence Reviewed\n5. Root Cause Analysis\n   - Confirmed Root Cause:\n   - Possible Causes:\n   - Confidence Level:\n6. Relevant GitHub Commits\n7. Impact Assessment\n8. Recommended Corrective Actions\n9. Verification and Regression Tests\n10. Missing Evidence / Open Questions\n\nFinal RCA Status:\nCONFIRMED / HYPOTHESIS / INSUFFICIENT EVIDENCE\n\nDo not claim that the RCA is confirmed unless verified evidence supports the conclusion.\n\n# T — Tone\nProfessional, analytical, concise, and evidence-based.\nUse simple technical language suitable for QA engineers and developers.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -288,
+        -448
+      ],
+      "id": "f746cd15-7740-4184-b013-b54797c3593a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        -144
+      ],
+      "id": "ae5fa94c-a395-4dd2-be76-2a58b16843f0",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "events": [
+          "jira:issue_created"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.jiraTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1056,
+        -400
+      ],
+      "id": "a30c59c8-ce93-4773-bcf0-c381b0d00003",
+      "name": "Jira Trigger",
+      "webhookId": "e9d073a2-fc6f-4a40-8169-09bcb567b787",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "TWbj7Vqxf67Wcjiy",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "\nRetrieve the latest commits from the configured GitHub repository.\n\nUse this tool during Root Cause Analysis (RCA) to examine recent code changes, commit messages, authors, timestamps, and commit references.\n\nCompare relevant commit information with the reported Jira bug and available error evidence.\n\nIdentify possible code changes that may have contributed to the issue.\n\nDo not assume that a recent commit caused the bug without supporting evidence.\n\nIf the repository is unrelated to the affected application, clearly state that its commits cannot establish the root cause.\n\nThis tool is read-only. Never modify GitHub repositories.",
+        "url": "https://api.github.com/repos/siddheshparadkar83/AITesterBlueprint5x-/commits?per_page=5",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "13aceb02-79a9-4156-96e9-25532632367f",
+      "name": "Get Latest GithHub Commits"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get an issue in Sentry.io Retrieve error issues and stack traces from Sentry.io to assist with Root Cause Analysis.",
+        "authentication": "accessTokenServer",
+        "resource": "issue",
+        "operation": "getAll",
+        "organizationSlug": "thetestingacademy",
+        "projectSlug": "=aitesterblueprint5x-n8n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.sentryIoTool",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        -128
+      ],
+      "id": "fde26288-b0ca-4e80-b362-526fe86f8115",
+      "name": "Get many issues in Sentry.io",
+      "credentials": {
+        "sentryIoServerApi": {
+          "id": "AqxcTTo8wQtQH94d",
+          "name": "Sentry.io Server account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issueComment",
+        "issueKey": "={{ $('Jira Trigger').item.json.issue.key }}",
+        "comment": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -384
+      ],
+      "id": "b01f12c9-b53d-441b-b8a6-d1ff1c7a5c87",
+      "name": "Add a comment",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "TWbj7Vqxf67Wcjiy",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Jira Trigger": [
+      {
+        "json": {
+          "timestamp": 1796056256689,
+          "webhookEvent": "jira:issue_created",
+          "issue_event_type_name": "issue_created",
+          "user": {
+            "self": "https://thetestingacademy.atlassian.net/rest/api/2/user?accountId=712020%3A6faf2116-3862-4c77-8849-e81f387500c4",
+            "accountId": "712020:6faf2116-3862-4c77-8849-e81f387500c4",
+            "avatarUrls": {
+              "48x48": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+              "24x24": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+              "16x16": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+              "32x32": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png"
+            },
+            "displayName": "Siddhesh",
+            "active": true,
+            "timeZone": "Asia/Calcutta",
+            "accountType": "atlassian"
+          },
+          "issue": {
+            "id": "10054",
+            "self": "https://thetestingacademy.atlassian.net/rest/api/2/issue/10054",
+            "key": "KAN-13",
+            "fields": {
+              "statuscategorychangedate": "2026-11-30T22:00:56.693+0530",
+              "issuetype": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/issuetype/10010",
+                "id": "10010",
+                "description": "Bugs track problems or errors.",
+                "iconUrl": "https://thetestingacademy.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+                "name": "Bug",
+                "subtask": false,
+                "avatarId": 10303,
+                "entityId": "8c638cd3-95a3-4600-a29a-187fc179ad41",
+                "hierarchyLevel": 0
+              },
+              "timespent": null,
+              "project": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/project/10001",
+                "id": "10001",
+                "key": "KAN",
+                "name": "AITester5x",
+                "projectTypeKey": "software",
+                "simplified": true,
+                "avatarUrls": {
+                  "48x48": "https://thetestingacademy.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10412",
+                  "24x24": "https://thetestingacademy.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10412?size=small",
+                  "16x16": "https://thetestingacademy.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10412?size=xsmall",
+                  "32x32": "https://thetestingacademy.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10412?size=medium"
+                }
+              },
+              "fixVersions": [],
+              "statusCategory": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/statuscategory/2",
+                "id": 2,
+                "key": "new",
+                "colorName": "blue-gray",
+                "name": "New"
+              },
+              "aggregatetimespent": null,
+              "resolution": null,
+              "resolutiondate": null,
+              "workratio": -1,
+              "issuerestriction": {
+                "issuerestrictions": {},
+                "shouldDisplay": true
+              },
+              "lastViewed": null,
+              "watches": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/issue/KAN-13/watchers",
+                "watchCount": 0,
+                "isWatching": true
+              },
+              "created": "2026-11-30T22:00:56.306+0530",
+              "customfield_10021": null,
+              "priority": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/priority/3",
+                "iconUrl": "https://thetestingacademy.atlassian.net/images/icons/priorities/medium_new.svg",
+                "name": "Medium",
+                "id": "3"
+              },
+              "customfield_10026": null,
+              "labels": [],
+              "customfield_10017": null,
+              "customfield_10019": "0|i0004g:",
+              "timeestimate": null,
+              "aggregatetimeoriginalestimate": null,
+              "versions": [],
+              "issuelinks": [],
+              "assignee": null,
+              "updated": "2026-11-30T22:00:56.306+0530",
+              "status": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/status/10003",
+                "description": "",
+                "iconUrl": "https://thetestingacademy.atlassian.net/images/icons/statuses/generic.png",
+                "name": "To Do",
+                "id": "10003",
+                "statusCategory": {
+                  "self": "https://thetestingacademy.atlassian.net/rest/api/2/statuscategory/2",
+                  "id": 2,
+                  "key": "new",
+                  "colorName": "blue-gray",
+                  "name": "New"
+                }
+              },
+              "components": [],
+              "timeoriginalestimate": null,
+              "description": "Description:\nThe search input does not trim leading/trailing whitespace before sending the query (?q=%20wireless%20mouse%20) to the search endpoint. Exact-match queries therefore fail and show \"No items found\" even though matching products exist.\n\nEnvironment / build:\n- Environment: Not provided\n- App / browser / device: Not provided\n- Build or version: Not provided\n\nSteps to reproduce:\n1. Navigate to the product catalog page (https://example.com).\n2. Click the top search bar.\n3. Type \" wireless mouse \" (with a space before and after the text) and press Enter.\n\nExpected result:\nLeading and trailing whitespace should be automatically trimmed from the search input so relevant products are returned.\n\nActual result:\nThe query is sent with leading/trailing spaces (%20...), resulting in \"No items found\" despite matching products existing.\n\nSeverity: Medium\nPriority: High\n\nEvidence: Not provided\n\nNotes: Tester confirmed Severity = Medium and Priority = High. Tester did not provide environment/build or evidence. Tester confirmed creation by replying exactly \"CONFIRM CREATE\".",
+              "timetracking": {},
+              "customfield_10015": null,
+              "security": null,
+              "aggregatetimeestimate": null,
+              "attachment": [],
+              "summary": "Search returns zero results when query includes leading or trailing spaces",
+              "creator": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/user?accountId=712020%3A6faf2116-3862-4c77-8849-e81f387500c4",
+                "accountId": "712020:6faf2116-3862-4c77-8849-e81f387500c4",
+                "avatarUrls": {
+                  "48x48": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "24x24": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "16x16": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "32x32": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png"
+                },
+                "displayName": "Siddhesh",
+                "active": true,
+                "timeZone": "Asia/Calcutta",
+                "accountType": "atlassian"
+              },
+              "subtasks": [],
+              "reporter": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/user?accountId=712020%3A6faf2116-3862-4c77-8849-e81f387500c4",
+                "accountId": "712020:6faf2116-3862-4c77-8849-e81f387500c4",
+                "avatarUrls": {
+                  "48x48": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "24x24": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "16x16": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png",
+                  "32x32": "https://secure.gravatar.com/avatar/8fb057be1094dbf21c1c9fd11dd8e17f?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-2.png"
+                },
+                "displayName": "Siddhesh",
+                "active": true,
+                "timeZone": "Asia/Calcutta",
+                "accountType": "atlassian"
+              },
+              "customfield_10044": null,
+              "aggregateprogress": {
+                "progress": 0,
+                "total": 0
+              },
+              "customfield_10000": "{}",
+              "customfield_10001": null,
+              "customfield_10045": null,
+              "customfield_10038": null,
+              "environment": null,
+              "duedate": null,
+              "progress": {
+                "progress": 0,
+                "total": 0
+              },
+              "votes": {
+                "self": "https://thetestingacademy.atlassian.net/rest/api/2/issue/KAN-13/votes",
+                "votes": 0,
+                "hasVoted": false
+              }
+            }
+          },
+          "changelog": {
+            "id": "10092",
+            "items": [
+              {
+                "field": "Status",
+                "fieldtype": "jira",
+                "fieldId": "status",
+                "from": null,
+                "fromString": null,
+                "to": "10003",
+                "toString": "To Do"
+              },
+              {
+                "field": "priority",
+                "fieldtype": "jira",
+                "fieldId": "priority",
+                "from": null,
+                "fromString": null,
+                "to": "3",
+                "toString": "Medium"
+              },
+              {
+                "field": "summary",
+                "fieldtype": "jira",
+                "fieldId": "summary",
+                "from": null,
+                "fromString": null,
+                "to": null,
+                "toString": "Search returns zero results when query includes leading or trailing spaces"
+              },
+              {
+                "field": "reporter",
+                "fieldtype": "jira",
+                "fieldId": "reporter",
+                "from": null,
+                "fromString": null,
+                "to": "712020:6faf2116-3862-4c77-8849-e81f387500c4",
+                "toString": "Siddhesh",
+                "tmpFromAccountId": null,
+                "tmpToAccountId": "712020:6faf2116-3862-4c77-8849-e81f387500c4"
+              },
+              {
+                "field": "description",
+                "fieldtype": "jira",
+                "fieldId": "description",
+                "from": null,
+                "fromString": null,
+                "to": null,
+                "toString": "Description:\nThe search input does not trim leading/trailing whitespace before sending the query (?q=%20wireless%20mouse%20) to the search endpoint. Exact-match queries therefore fail and show \"No items found\" even though matching products exist.\n\nEnvironment / build:\n- Environment: Not provided\n- App / browser / device: Not provided\n- Build or version: Not provided\n\nSteps to reproduce:\n1. Navigate to the product catalog page (https://example.com).\n2. Click the top search bar.\n3. Type \" wireless mouse \" (with a space before and after the text) and press Enter.\n\nExpected result:\nLeading and trailing whitespace should be automatically trimmed from the search input so relevant products are returned.\n\nActual result:\nThe query is sent with leading/trailing spaces (%20...), resulting in \"No items found\" despite matching products existing.\n\nSeverity: Medium\nPriority: High\n\nEvidence: Not provided\n\nNotes: Tester confirmed Severity = Medium and Priority = High. Tester did not provide environment/build or evidence. Tester confirmed creation by replying exactly \"CONFIRM CREATE\"."
+              }
+            ]
+          },
+          "triggeredByUser": "712020:6faf2116-3862-4c77-8849-e81f387500c4"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get an issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get an issue": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Add a comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest GithHub Commits": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many issues in Sentry.io": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cc4d0abf-f2e3-4d99-b0bd-85944de13ba2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1528bd83bd86dd7494a6ccc9138f273823d0dfae5da4ddeab76175a3d7c74c69"
+  },
+  "nodeGroups": [],
+  "id": "PTkXy8BsAC6p11fT",
+  "tags": []
+}
