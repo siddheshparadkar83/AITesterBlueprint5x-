@@ -1,0 +1,5 @@
+num1=int(input("Enter first number: "))
+num2=int(input("Enter second number: "))
+#sum=int(num1)+int(num2)
+#print("The sum of", num1, "and", num2, "is", sum)
+print(num1+num2)
