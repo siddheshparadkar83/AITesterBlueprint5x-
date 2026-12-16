@@ -3,6 +3,8 @@ def greet(): #define a function named greet
     
 greet() # call the function greet to execute its code
 
+------------------------------------------------------------
+
 # main funcion in python
 
 def main():
@@ -10,7 +12,8 @@ def main():
     
 if __name__ == "__main__": # check if the script is being run directly
     main() # call the main function
-    
+ 
+--------------------------------------------------------------   
 # Funtion with parameters
 def greet_person(name): # parameter name is passed to the function greet_person
     print(f"Hello, {name}! Welcome to Python programming!")
@@ -78,3 +81,15 @@ def make_pizza(*toppings): # '*toppings' allows for infinite arguments
 one=make_pizza("pepperoni")
 two=make_pizza("mushrooms","green peppers","extra cheese")
 three=make_pizza("bacon","pineapple","onions","spinach")
+
+----------------------------------------------------------
+#lamda function
+
+# Normal function
+def add(a, b):
+    return a + b
+
+# Same thing as a lambda
+add = lambda a, b: a + b
+
+print(add(3, 5))   # 8
