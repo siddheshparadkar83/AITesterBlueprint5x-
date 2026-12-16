@@ -21,3 +21,8 @@ for number in range(101):
         continue #skip the even numbers
     else:
         print(number) #print the odd numbers
+        
+# functions have the concept of pass, but cannot use continue or break.
+# The pass statement is used as a placeholder for future code. 
+# When the pass statement is executed, nothing happens, 
+# but you avoid getting an error when empty code is not allowed.
